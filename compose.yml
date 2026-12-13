@@ -1,0 +1,46 @@
+services:
+  soloist:
+    container_name: spotify-soloist
+    build: .
+    restart: unless-stopped
+
+    # Required for Spotify Connect / mDNS discovery
+    network_mode: host
+
+    # Run as the host user
+    user: "${PUID:-1000}:${PGID:-1000}"
+
+    env_file:
+      - .env
+
+    environment:
+      XDG_RUNTIME_DIR: /run/host-runtime
+      SOLOIST_DATA_DIR: /data
+      SOLOIST_CACHE_DIR: /cache
+      SOLOIST_UPDATE_INTERVAL: "86400"
+
+    volumes:
+      # Host audio sockets
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}:/run/host-runtime:ro
+
+      # Persistent Spotify device identity and credentials
+      - ./data:/data
+
+      # Soloist executable (supports automatic updates)
+      - ./bin:/opt/soloist
+
+      # Playback cache
+      - ./cache:/cache
+
+    # Restrict container filesystem
+    read_only: true
+
+    tmpfs:
+      - /tmp:size=100m,mode=1777
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
+
